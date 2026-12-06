@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ asset.tag }}{% endblock %}
+{% block content %}
+{% set can_edit = user.role_enum.at_least(Role.TECHNICIAN) %}
+{% set is_admin = user.role_enum.at_least(Role.ADMIN) %}
+<div class="page-head">
+  <h1><span class="mono">{{ asset.tag }}</span> {{ m.status_badge(asset.status) }}</h1>
+  <div class="actions">
+    <a class="btn" href="/assets/{{ asset.tag }}/label">Print label</a>
+    {% if can_edit and asset.status != "disposed" %}<a class="btn" href="/assets/{{ asset.tag }}/edit">Edit</a>{% endif %}
+  </div>
+</div>
+<p class="lead">{{ asset.asset_type.name }} · {{ asset.make or "" }} {{ asset.model or "" }}</p>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Details</h2>
+    <dl class="kv">
+      <dt>Serial</dt><dd class="mono">{{ asset.serial or "—" }}</dd>
+      <dt>Location</dt><dd>{{ asset.location.name }}</dd>
+      <dt>Department</dt><dd>{{ asset.department.name if asset.department else "—" }}</dd>
+      <dt>Assigned to</dt><dd>{% if asset.assigned_person %}<a href="/people/{{ asset.assigned_person.id }}">{{ asset.assigned_person.full_name }}</a>{% if not asset.assigned_person.is_active %} <span class="badge status-bad">left {{ asset.assigned_person.left_on or "" }}</span>{% endif %}{% else %}—{% endif %}</dd>
+      <dt>Purchased</dt><dd>{{ asset.purchase_date or "—" }}{% if asset.purchase_cost_cents is not none %} · {{ asset.purchase_cost_cents | money }}{% endif %}</dd>
+      <dt>Warranty ends</dt><dd>{{ asset.warranty_end or "—" }}{% if asset.warranty_end and asset.warranty_end < today %} <span class="badge status-retired">expired</span>{% endif %}</dd>
+      <dt>Last seen in audit</dt><dd>{{ asset.last_seen_on or "never" }}</dd>
+      {% if asset.status == "disposed" %}
+      <dt>Disposed</dt><dd>{{ asset.disposed_on }} · {{ WipeMethod(asset.wipe_method).label }} · ref <span class="mono">{{ asset.disposal_reference }}</span></dd>
+      {% endif %}
+      {% if asset.notes %}<dt>Notes</dt><dd class="prewrap">{{ asset.notes }}</dd>{% endif %}
+    </dl>
+  </section>
+
+  {% if can_edit and asset.status != "disposed" %}
+  <section class="card">
+    <h2>Actions</h2>
+    {% if asset.assigned_person_id %}
+    <form method="post" action="/assets/{{ asset.tag }}/checkin" class="inline-form">
+      {{ m.csrf() }}
+      <input name="note" placeholder="Condition note (optional)" maxlength="120">
+      <button class="btn primary" type="submit">Check in</button>
+    </form>
+    {% elif asset.status == "in_stock" %}
+    <form method="post" action="/assets/{{ asset.tag }}/checkout" class="inline-form">
+      {{ m.csrf() }}
+      <select name="person_id" required aria-label="Person">
+        <option value="">Check out to…</option>
+        {% for p in people %}<option value="{{ p.id }}">{{ p.full_name }}{% if p.department %} ({{ p.department.name }}){% endif %}</option>{% endfor %}
+      </select>
+      <input name="note" placeholder="Note (optional)" maxlength="120">
+      <button class="btn primary" type="submit">Check out</button>
+    </form>
+    {% endif %}
+
+    {% if targets %}
+    <form method="post" action="/assets/{{ asset.tag }}/status" class="inline-form">
+      {{ m.csrf() }}
+      <input name="note" placeholder="Reason (optional)" maxlength="100">
+      {% for t in targets %}
+      <button class="btn" type="submit" name="target" value="{{ t.value }}">Move to {{ t.label | lower }}</button>
+      {% endfor %}
+    </form>
+    {% endif %}
+
+    {% if can_dispose %}
+      {% if is_admin %}
+      <details class="dispose">
+        <summary>Record disposal</summary>
+        <form method="post" action="/assets/{{ asset.tag }}/status" class="stack">
+          {{ m.csrf() }}
+          <input type="hidden" name="target" value="disposed">
+          <label>Data-wipe method
+            <select name="wipe_method" required>
+              <option value="">Choose…</option>
+              {% for w in WipeMethod %}<option value="{{ w.value }}">{{ w.label }}</option>{% endfor %}
+            </select>
+          </label>
+          <label>Certificate / reference number
+            <input name="disposal_reference" required minlength="3" maxlength="120" placeholder="e.g. recycler certificate number">
+          </label>
+          <button class="btn danger" type="submit">Mark disposed (permanent)</button>
+        </form>
+      </details>
+      {% else %}
+      <p class="muted small">Disposal is recorded by an admin.</p>
+      {% endif %}
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+
+<section class="card">
+  <h2>Assignment history</h2>
+  <table class="table">
+    <thead><tr><th>Person</th><th>Checked out</th><th>Checked in</th><th>Note</th></tr></thead>
+    <tbody>
+    {% for a in assignments %}
+      <tr>
+        <td><a href="/people/{{ a.person.id }}">{{ a.person.full_name }}</a></td>
+        <td>{{ a.checked_out_at.strftime("%Y-%m-%d %H:%M") }}</td>
+        <td>{% if a.checked_in_at %}{{ a.checked_in_at.strftime("%Y-%m-%d %H:%M") }}{% else %}<span class="badge status-deployed">current</span>{% endif %}</td>
+        <td>{{ a.note or "" }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="empty">Never checked out.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Change history</h2>
+  {% include "_history.html" %}
+</section>
+{% endblock %}

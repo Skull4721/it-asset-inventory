@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Audit #{{ audit.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Audit #{{ audit.id }} · {{ audit.location.name }}
+    {% if audit.is_open %}<span class="badge status-in_repair">open</span>{% else %}<span class="badge status-in_stock">closed</span>{% endif %}
+  </h1>
+  {% if audit.is_open and user.role_enum.at_least(Role.TECHNICIAN) %}
+  <form method="post" action="/audits/{{ audit.id }}/complete">
+    {{ m.csrf() }}
+    <button class="btn" type="submit">Close audit</button>
+  </form>
+  {% endif %}
+</div>
+<p class="muted">Started {{ audit.started_at.strftime("%Y-%m-%d %H:%M") }}{% if audit.completed_at %} · closed {{ audit.completed_at.strftime("%Y-%m-%d %H:%M") }}. Scanned assets had their "last seen" date updated.{% endif %}</p>
+
+{% if audit.is_open and user.role_enum.at_least(Role.TECHNICIAN) %}
+<form method="post" action="/audits/{{ audit.id }}/scan" class="card scan-form"
+      hx-post="/audits/{{ audit.id }}/scan" hx-target="#scan-panel" hx-swap="innerHTML">
+  {{ m.csrf() }}
+  <label for="tag">Scan or type a tag</label>
+  <div class="inline-form">
+    <input id="tag" name="tag" class="mono scan-input" autocomplete="off" autofocus required maxlength="40" placeholder="e.g. NS-LT-0042">
+    <button class="btn primary" type="submit">Record</button>
+  </div>
+</form>
+{% endif %}
+
+<div id="scan-panel">
+  {% include "inventory/_scan_panel.html" %}
+</div>
+{% endblock %}

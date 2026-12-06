@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Admin · Users</h1>
+  <nav class="actions"><a class="btn" href="/admin/types">Asset types &amp; refresh ages</a></nav>
+</div>
+<p class="muted small">Viewer: read-only. Technician: create, edit, check out/in, audits, import. Admin: everything, plus users, refresh policy and recording disposals.</p>
+
+<form method="post" action="/admin/users" class="card inline-form">
+  {{ m.csrf() }}
+  <label>Username <input name="username" required maxlength="64" autocomplete="off"></label>
+  <label>Password <input name="password" type="password" required minlength="10" autocomplete="new-password"></label>
+  <label>Role
+    <select name="role">{% for r in Role %}<option value="{{ r.value }}">{{ r.value }}</option>{% endfor %}</select>
+  </label>
+  <button class="btn primary" type="submit">Add user</button>
+</form>
+
+<table class="table">
+  <thead><tr><th>Username</th><th>Role</th><th>Active</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{{ u.username }}</td>
+      <td colspan="3">
+        <form method="post" action="/admin/users/{{ u.id }}" class="inline-form">
+          {{ m.csrf() }}
+          <select name="role" aria-label="Role for {{ u.username }}">{% for r in Role %}<option value="{{ r.value }}" {% if u.role == r.value %}selected{% endif %}>{{ r.value }}</option>{% endfor %}</select>
+          <label class="check"><input type="checkbox" name="is_active" value="1" {% if u.is_active %}checked{% endif %}> active</label>
+          <button class="btn" type="submit">Save</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

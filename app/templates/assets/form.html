@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{% if asset %}Edit {{ asset.tag }}{% else %}New asset{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{% if asset %}Edit <span class="mono">{{ asset.tag }}</span>{% else %}New asset{% endif %}</h1>
+</div>
+{% if errors.get("__all__") %}<div class="flash flash-error" role="alert">{{ errors.get("__all__") }}</div>{% endif %}
+{% if errors and not errors.get("__all__") %}<div class="flash flash-error" role="alert">Fix the highlighted fields.</div>{% endif %}
+
+{% macro field(name, label, type="text", required=False, hint=None) -%}
+<label class="{% if errors[name] %}has-error{% endif %}">{{ label }}{% if required %} <span class="req">*</span>{% endif %}
+  <input name="{{ name }}" type="{{ type }}" value="{{ form[name] or '' }}" {% if required %}required{% endif %} {% if type == "text" %}maxlength="96"{% endif %}>
+  {% if errors[name] %}<span class="field-error">{{ errors[name] }}</span>{% elif hint %}<span class="hint">{{ hint }}</span>{% endif %}
+</label>
+{%- endmacro %}
+
+{% macro select(name, label, options, required=False) -%}
+<label class="{% if errors[name] %}has-error{% endif %}">{{ label }}{% if required %} <span class="req">*</span>{% endif %}
+  <select name="{{ name }}" {% if required %}required{% endif %}>
+    <option value="">{% if required %}Choose…{% else %}None{% endif %}</option>
+    {% for o in options %}<option value="{{ o.id }}" {% if form[name] == o.id|string %}selected{% endif %}>{{ o.name }}</option>{% endfor %}
+  </select>
+  {% if errors[name] %}<span class="field-error">{{ errors[name] }}</span>{% endif %}
+</label>
+{%- endmacro %}
+
+<form method="post" class="card form-grid">
+  {{ m.csrf() }}
+  {{ field("tag", "Asset tag", required=True, hint="Printed on the label, e.g. NS-LT-0042. Stored upper-case.") }}
+  {{ field("serial", "Serial number") }}
+  {{ select("asset_type_id", "Type", types, required=True) }}
+  {{ field("make", "Make") }}
+  {{ field("model", "Model") }}
+  {{ select("location_id", "Location", locations, required=True) }}
+  {{ select("department_id", "Department (cost center)", departments) }}
+  {{ field("purchase_date", "Purchase date", type="date") }}
+  {{ field("purchase_cost", "Purchase cost (USD)", hint="e.g. 1299.99") }}
+  {{ field("warranty_end", "Warranty ends", type="date") }}
+  <label class="span-2">Notes
+    <textarea name="notes" rows="3" maxlength="2000">{{ form.notes or '' }}</textarea>
+  </label>
+  <div class="span-2 actions">
+    <button class="btn primary" type="submit">{% if asset %}Save changes{% else %}Create asset{% endif %}</button>
+    <a class="btn" href="{% if asset %}/assets/{{ asset.tag }}{% else %}/assets{% endif %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

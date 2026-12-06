@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
+  <title>{% block title %}IT Asset Inventory{% endblock %} · Asset Inventory</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body{% if user %} hx-headers='{"X-CSRF-Token": "{{ csrf_token }}"}'{% endif %}>
+{% if user %}
+<header class="topbar">
+  <a class="brand" href="/">
+    <span class="brand-mark" aria-hidden="true">▤</span> Asset Inventory
+  </a>
+  <nav aria-label="Main">
+    {% set p = request.url.path %}
+    <a href="/" {% if p == "/" %}aria-current="page"{% endif %}>Dashboard</a>
+    <a href="/assets" {% if p.startswith("/assets") %}aria-current="page"{% endif %}>Assets</a>
+    <a href="/people" {% if p.startswith("/people") %}aria-current="page"{% endif %}>People</a>
+    <a href="/alerts" {% if p == "/alerts" %}aria-current="page"{% endif %}>Alerts</a>
+    <a href="/audits" {% if p.startswith("/audits") %}aria-current="page"{% endif %}>Inventory audits</a>
+    {% if user.role_enum.at_least(Role.TECHNICIAN) %}
+    <a href="/import" {% if p.startswith("/import") %}aria-current="page"{% endif %}>Import</a>
+    {% endif %}
+    <a href="/audit-log" {% if p == "/audit-log" %}aria-current="page"{% endif %}>Change log</a>
+    {% if user.role_enum.at_least(Role.ADMIN) %}
+    <a href="/admin/users" {% if p.startswith("/admin") %}aria-current="page"{% endif %}>Admin</a>
+    {% endif %}
+  </nav>
+  <form method="post" action="/logout" class="userbox">
+    <span>{{ user.username }} <span class="role role-{{ user.role }}">{{ user.role }}</span></span>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="link" type="submit">Sign out</button>
+  </form>
+</header>
+{% endif %}
+<main class="{% block main_class %}container{% endblock %}">
+  {% for level, message in flashes %}
+  <div class="flash flash-{{ level }}" role="status">{{ message }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>

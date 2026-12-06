@@ -1,0 +1,45 @@
+{% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
+{% if outcome %}
+<div class="flash scan-{{ outcome.kind }}" role="status">
+  <strong class="mono">{{ outcome.tag }}</strong> {{ outcome.message }}
+  {% if outcome.asset and outcome.kind == "misplaced" %}(records: {{ outcome.asset.location.name }}, {{ outcome.asset.status | replace("_", " ") }}){% endif %}
+</div>
+{% endif %}
+
+<section class="stats">
+  <div class="stat"><span class="stat-num">{{ (rec.progress * 100) | round | int }}%</span><span class="stat-label">of expected found</span></div>
+  <div class="stat"><span class="stat-num">{{ rec.found | length }}</span><span class="stat-label">found</span></div>
+  <div class="stat {% if rec.missing %}stat-warn{% endif %}"><span class="stat-num">{{ rec.missing | length }}</span><span class="stat-label">missing</span></div>
+  <div class="stat {% if rec.unexpected %}stat-bad{% endif %}"><span class="stat-num">{{ rec.unexpected | length }}</span><span class="stat-label">unexpected</span></div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Missing <span class="count">{{ rec.missing | length }}</span></h2>
+    <p class="muted small">Expected at this location but not scanned{% if audit.is_open %} yet{% endif %}.</p>
+    <ul class="taglist">
+      {% for t in rec.missing %}{% set a = by_tag.get(t) %}
+      <li><a class="mono" href="/assets/{{ t }}">{{ t }}</a>{% if a %} <span class="muted small">{{ a.asset_type.name }}{% if a.assigned_person %} · {{ a.assigned_person.full_name }}{% endif %}</span>{% endif %}</li>
+      {% else %}<li class="empty">None.</li>{% endfor %}
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Unexpected <span class="count">{{ rec.unexpected | length }}</span></h2>
+    <p class="muted small">Scanned here but records place them elsewhere, or the tag is unknown.</p>
+    <ul class="taglist">
+      {% for t in rec.misplaced %}{% set a = by_tag.get(t) %}
+      <li><a class="mono" href="/assets/{{ t }}">{{ t }}</a> <span class="muted small">records: {{ a.location.code if a else "?" }}, {{ (a.status if a else "") | replace("_", " ") }}</span></li>
+      {% endfor %}
+      {% for t in rec.unknown %}
+      <li><span class="mono">{{ t }}</span> <span class="badge status-bad">unknown tag</span></li>
+      {% endfor %}
+      {% if not rec.unexpected %}<li class="empty">None.</li>{% endif %}
+    </ul>
+  </section>
+</div>
+<details class="card">
+  <summary>Found ({{ rec.found | length }})</summary>
+  <ul class="taglist cols">
+    {% for t in rec.found %}<li><a class="mono" href="/assets/{{ t }}">{{ t }}</a></li>{% else %}<li class="empty">None yet.</li>{% endfor %}
+  </ul>
+</details>

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}{{ person.full_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ person.full_name }}
+    {% if person.is_active %}<span class="badge status-deployed">active</span>{% else %}<span class="badge status-bad">left {{ person.left_on or "" }}</span>{% endif %}
+  </h1>
+</div>
+<p class="lead">{{ person.email or "" }}{% if person.department %} · {{ person.department.name }}{% endif %}{% if person.location %} · {{ person.location.name }}{% endif %}</p>
+
+{% if person.is_active and user.role_enum.at_least(Role.TECHNICIAN) %}
+<form method="post" action="/people/{{ person.id }}/left" class="card inline-form">
+  {{ m.csrf() }}
+  <label>Leaving date <input type="date" name="left_on" value="{{ today.isoformat() }}"></label>
+  <button class="btn danger" type="submit">Mark as left</button>
+  <span class="muted small">Their hardware stays assigned and appears on the alerts page until checked in.</span>
+</form>
+{% endif %}
+
+<section class="card">
+  <h2>Currently assigned <span class="count {% if assets and not person.is_active %}bad{% endif %}">{{ assets | length }}</span></h2>
+  <table class="table">
+    <thead><tr><th>Tag</th><th>Type</th><th>Make / model</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for a in assets %}
+      <tr><td><a class="mono" href="/assets/{{ a.tag }}">{{ a.tag }}</a></td><td>{{ a.asset_type.name }}</td><td>{{ a.make or "" }} {{ a.model or "" }}</td><td>{{ m.status_badge(a.status) }}</td></tr>
+    {% else %}
+      <tr><td colspan="4" class="empty">Nothing assigned.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Assignment history</h2>
+  <table class="table">
+    <thead><tr><th>Asset</th><th>Checked out</th><th>Checked in</th><th>Note</th></tr></thead>
+    <tbody>
+    {% for a in assignments %}
+      <tr>
+        <td><a class="mono" href="/assets/{{ a.asset.tag }}">{{ a.asset.tag }}</a></td>
+        <td>{{ a.checked_out_at.strftime("%Y-%m-%d") }}</td>
+        <td>{% if a.checked_in_at %}{{ a.checked_in_at.strftime("%Y-%m-%d") }}{% else %}<span class="badge status-deployed">current</span>{% endif %}</td>
+        <td>{{ a.note or "" }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="4" class="empty">No assignments.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="card">
+  <h2>Change history</h2>
+  {% include "_history.html" %}
+</section>
+{% endblock %}

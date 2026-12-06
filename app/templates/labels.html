@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <h1>{{ title }}</h1>
+  <p class="muted">{{ items | length }} label(s). Use your browser's print dialog; labels are sized for 2.25" × 1.25" stock.</p>
+</div>
+<div class="label-sheet">
+  {% for asset, svg in items %}
+  <figure class="label">
+    <div class="label-qr">{{ svg | safe }}</div>
+    <figcaption>
+      <span class="label-org">PROPERTY OF IT</span>
+      <span class="label-tag mono">{{ asset.tag }}</span>
+      <span class="label-meta">{{ asset.asset_type.name }} · {{ asset.location.code }}</span>
+      {% if asset.serial %}<span class="label-meta mono">S/N {{ asset.serial }}</span>{% endif %}
+    </figcaption>
+  </figure>
+  {% else %}
+  <p class="empty">No assets to label.</p>
+  {% endfor %}
+</div>
+{% endblock %}

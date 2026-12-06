@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Inventory audits{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Inventory audits</h1></div>
+<p class="muted">Walk a location with a barcode/QR scanner (or type tags). The audit compares what was scanned with what records say should be there.</p>
+
+{% if user.role_enum.at_least(Role.TECHNICIAN) %}
+<form method="post" action="/audits" class="card inline-form">
+  {{ m.csrf() }}
+  <label>Location
+    <select name="location_id" required>
+      {% for l in locations %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <button class="btn primary" type="submit">Start audit</button>
+</form>
+{% endif %}
+
+<table class="table">
+  <thead><tr><th>#</th><th>Location</th><th>Started</th><th>Expected</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for a in audits %}
+    <tr>
+      <td><a href="/audits/{{ a.id }}">#{{ a.id }}</a></td>
+      <td>{{ a.location.name }}</td>
+      <td>{{ a.started_at.strftime("%Y-%m-%d %H:%M") }}</td>
+      <td>{{ a.expected_tags | length }}</td>
+      <td>{% if a.is_open %}<span class="badge status-in_repair">open</span>{% else %}<span class="badge status-in_stock">closed {{ a.completed_at.strftime("%Y-%m-%d") }}</span>{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="empty">No audits yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

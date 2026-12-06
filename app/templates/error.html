@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ code }}{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>{% if code == 403 %}Not allowed{% elif code == 404 %}Not found{% else %}Something is wrong with that request{% endif %}</h1>
+  <p>{{ detail }}</p>
+  <p><a href="/">Back to the dashboard</a></p>
+</section>
+{% endblock %}

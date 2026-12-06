@@ -1,0 +1,42 @@
+{% macro status_badge(status) -%}
+<span class="badge status-{{ status }}">{{ status | replace("_", " ") }}</span>
+{%- endmacro %}
+
+{% macro csrf() -%}
+<input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{%- endmacro %}
+
+{% macro bars(rows, max_value, money=False) -%}
+<ul class="bars">
+  {% for label, value in rows %}
+  <li>
+    <span class="bar-label">{{ label }}</span>
+    <svg class="bar-track" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="bar-fill" x="0" y="0" height="10" width="{{ (100 * value / max_value) | round(2) }}"/></svg>
+    <span class="bar-value">{% if money %}{{ value | money }}{% else %}{{ value }}{% endif %}</span>
+  </li>
+  {% endfor %}
+</ul>
+{%- endmacro %}
+
+{% macro asset_rows(assets, extra=None) -%}
+<table class="table">
+  <thead>
+    <tr><th>Tag</th><th>Type</th><th>Make / model</th><th>Location</th><th>Assigned to</th><th>Status</th>{% if extra %}<th>{{ extra[0] }}</th>{% endif %}</tr>
+  </thead>
+  <tbody>
+  {% for a in assets %}
+    <tr>
+      <td><a class="mono" href="/assets/{{ a.tag }}">{{ a.tag }}</a></td>
+      <td>{{ a.asset_type.name }}</td>
+      <td>{{ a.make or "" }} {{ a.model or "" }}</td>
+      <td>{{ a.location.code }}</td>
+      <td>{% if a.assigned_person %}<a href="/people/{{ a.assigned_person.id }}">{{ a.assigned_person.full_name }}</a>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{{ status_badge(a.status) }}</td>
+      {% if extra %}<td>{{ a | dig(extra[1]) }}</td>{% endif %}
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="empty">Nothing here.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{%- endmacro %}

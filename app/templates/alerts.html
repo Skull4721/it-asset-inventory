@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Alerts</h1>
+  <p class="muted">{{ report.total }} item(s) need attention as of {{ report.today.isoformat() }}.</p>
+</div>
+
+<section class="card" id="departed">
+  <h2>Assigned to people who have left <span class="count {% if report.departed %}bad{% endif %}">{{ report.departed | length }}</span></h2>
+  <p class="muted">Recover these first: unreturned hardware is a data-security risk and a cost.</p>
+  {{ m.asset_rows(report.departed, ("Left on", "assigned_person.left_on")) }}
+</section>
+
+<section class="card" id="warranty">
+  <h2>Warranties expiring <span class="count {% if report.warranty_total %}warn{% endif %}">{{ report.warranty_total }}</span></h2>
+  {% for window, items in report.warranty.items() %}
+  <h3>Within {{ window }} days <span class="count">{{ items | length }}</span></h3>
+  {% if items %}{{ m.asset_rows(items, ("Warranty ends", "warranty_end")) }}{% else %}<p class="muted">None.</p>{% endif %}
+  {% endfor %}
+</section>
+
+<section class="card" id="refresh">
+  <h2>Past refresh age <span class="count {% if report.refresh %}warn{% endif %}">{{ report.refresh | length }}</span></h2>
+  <p class="muted">Refresh ages are set per type{% if user.role_enum.at_least(Role.ADMIN) %} on the <a href="/admin/types">asset types</a> page{% endif %}.</p>
+  {{ m.asset_rows(report.refresh, ("Purchased", "purchase_date")) }}
+</section>
+
+<section class="card" id="unseen">
+  <h2>Not seen in an audit for over a year <span class="count {% if report.unseen %}warn{% endif %}">{{ report.unseen | length }}</span></h2>
+  {{ m.asset_rows(report.unseen, ("Last seen", "last_seen_on")) }}
+</section>
+{% endblock %}

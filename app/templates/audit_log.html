@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Change log{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Change log</h1>
+  <form method="get" class="inline-form">
+    <select name="entity" aria-label="Filter by record type">
+      <option value="">All records</option>
+      {% for t in entity_types %}<option value="{{ t }}" {% if entity == t %}selected{% endif %}>{{ t | replace("_", " ") }}</option>{% endfor %}
+    </select>
+    <button class="btn" type="submit">Filter</button>
+  </form>
+</div>
+<p class="muted">Append-only: entries cannot be edited or deleted, by the app or (on PostgreSQL) directly in the database.</p>
+<table class="table">
+  <thead><tr><th>When</th><th>Who</th><th>Record</th><th>Action</th><th>Summary</th><th>Changes</th></tr></thead>
+  <tbody>
+  {% for e in entries %}
+    <tr>
+      <td class="nowrap small">{{ e.at.strftime("%Y-%m-%d %H:%M") }}</td>
+      <td>{{ e.username or "system" }}</td>
+      <td class="nowrap">{% if e.entity_type == "asset" %}<a href="/assets/id/{{ e.entity_id }}">asset #{{ e.entity_id }}</a>{% elif e.entity_type == "person" %}<a href="/people/{{ e.entity_id }}">person #{{ e.entity_id }}</a>{% elif e.entity_type == "inventory_audit" %}<a href="/audits/{{ e.entity_id }}">audit #{{ e.entity_id }}</a>{% else %}{{ e.entity_type | replace("_", " ") }} #{{ e.entity_id }}{% endif %}</td>
+      <td><span class="badge action-{{ e.action }}">{{ e.action | replace("_", " ") }}</span></td>
+      <td>{{ e.summary or "" }}</td>
+      <td>{% if e.changes %}<details><summary class="small">{{ e.changes | length }} field(s)</summary><ul class="changes">{% for line in e.changes | describe_changes(labels | default({})) %}<li class="mono small">{{ line }}</li>{% endfor %}</ul></details>{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="empty">No entries.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<nav class="pager">
+  {% if page > 1 %}<a class="btn" href="/audit-log?entity={{ entity }}&page={{ page - 1 }}">Newer</a>{% endif %}
+  {% if has_next %}<a class="btn" href="/audit-log?entity={{ entity }}&page={{ page + 1 }}">Older</a>{% endif %}
+</nav>
+{% endblock %}

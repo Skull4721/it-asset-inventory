@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Dashboard</h1>
+  <p class="muted">As of {{ today.isoformat() }}</p>
+</div>
+
+<section class="stats">
+  <div class="stat"><span class="stat-num">{{ board.active }}</span><span class="stat-label">active assets</span></div>
+  <div class="stat"><span class="stat-num">{{ board.active_value_cents | money }}</span><span class="stat-label">purchase value in service</span></div>
+  <a class="stat stat-link {% if report.total %}stat-warn{% endif %}" href="/alerts"><span class="stat-num">{{ report.total }}</span><span class="stat-label">open alerts</span></a>
+  <a class="stat stat-link {% if report.departed %}stat-bad{% endif %}" href="/alerts#departed"><span class="stat-num">{{ report.departed | length }}</span><span class="stat-label">with people who left</span></a>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>By status</h2>
+    {{ m.bars(board.by_status, board.max_of(board.by_status)) }}
+  </section>
+  <section class="card">
+    <h2>Active by type</h2>
+    {{ m.bars(board.by_type, board.max_of(board.by_type)) }}
+  </section>
+  <section class="card">
+    <h2>Active by location</h2>
+    {{ m.bars(board.by_location, board.max_of(board.by_location)) }}
+  </section>
+  <section class="card">
+    <h2>Purchase value by department</h2>
+    {{ m.bars(board.value_by_department, board.max_of(board.value_by_department), money=True) }}
+  </section>
+  <section class="card span-2">
+    <h2>Hardware age (active assets)</h2>
+    {{ m.bars(board.age_distribution, board.max_of(board.age_distribution)) }}
+  </section>
+</div>
+{% endblock %}

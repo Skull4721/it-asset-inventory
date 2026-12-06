@@ -1,0 +1,18 @@
+<ol class="timeline">
+{% for e in history %}
+  <li>
+    <div class="timeline-head">
+      <span class="badge action-{{ e.action }}">{{ e.action | replace("_", " ") }}</span>
+      <strong>{{ e.summary or "" }}</strong>
+      <span class="muted small">{{ e.at.strftime("%Y-%m-%d %H:%M") }} · {{ e.username or "system" }}</span>
+    </div>
+    {% if e.changes %}
+    <ul class="changes">
+      {% for line in e.changes | describe_changes(labels | default({})) %}<li class="mono small">{{ line }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+  </li>
+{% else %}
+  <li class="empty">No changes recorded.</li>
+{% endfor %}
+</ol>

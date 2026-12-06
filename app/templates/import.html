@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Import{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Import assets from CSV</h1>
+  <a class="btn" href="/export.csv">Export all assets</a>
+</div>
+
+<div class="grid-2">
+  <form method="post" action="/import/preview" enctype="multipart/form-data" class="card stack">
+    {{ m.csrf() }}
+    <h2>1. Upload and check</h2>
+    <p class="muted small">Nothing is saved at this step. Every row is validated and problems are listed with their line number.</p>
+    <input type="file" name="file" accept=".csv,text/csv" required>
+    <button class="btn primary" type="submit">Check file</button>
+  </form>
+  <section class="card">
+    <h2>Format</h2>
+    <p class="small">Header row with these columns (any order; <strong>bold</strong> = required):<br>
+      <span class="mono small">{% for c in columns %}{% if c in required %}<strong>{{ c }}</strong>{% else %}{{ c }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</span></p>
+    <ul class="small">
+      <li>type: {% for t in types %}<span class="mono">{{ t.code }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</li>
+      <li>location: {% for l in locations %}<span class="mono">{{ l.code }}</span>{% if not loop.last %}, {% endif %}{% endfor %}</li>
+      <li>department: {% for d in departments %}{{ d.name }}{% if not loop.last %}, {% endif %}{% endfor %}</li>
+      <li>dates: YYYY-MM-DD or MM/DD/YYYY · cost: 1299.99 · status: in_stock (default), in_repair, retired</li>
+    </ul>
+  </section>
+</div>
+
+{% if preview %}
+<section class="card">
+  <h2>2. Preview{% if filename %} of <span class="mono">{{ filename }}</span>{% endif %}</h2>
+  {% for e in preview.file_errors %}<div class="flash flash-error">{{ e }}</div>{% endfor %}
+  {% for w in preview.warnings %}<div class="flash flash-info">{{ w }}</div>{% endfor %}
+  <p>{{ preview.rows | length }} row(s), <strong class="{% if preview.error_count %}text-bad{% else %}text-good{% endif %}">{{ preview.error_count }} problem(s)</strong>.</p>
+
+  {% if preview.can_commit %}
+  <form method="post" action="/import/commit" class="inline-form">
+    {{ m.csrf() }}
+    <textarea name="csv_text" hidden>{{ csv_text }}</textarea>
+    <button class="btn primary" type="submit">Import {{ preview.rows | length }} asset(s)</button>
+    <span class="muted small">The file is checked again on import, in case data changed since this preview.</span>
+  </form>
+  {% elif preview.rows %}
+  <p class="muted">Fix the rows below and upload again. Imports are all-or-nothing, so nothing is saved while any row has a problem.</p>
+  {% endif %}
+
+  {% if preview.rows %}
+  <table class="table">
+    <thead><tr><th>Line</th><th>Tag</th><th>Type</th><th>Location</th><th>Purchased</th><th>Cost</th><th>Status</th><th>Problems</th></tr></thead>
+    <tbody>
+    {% for r in (preview.bad_rows if preview.bad_rows else preview.rows)[:300] %}
+      <tr class="{% if not r.ok %}row-bad{% endif %}">
+        <td>{{ r.line }}</td>
+        <td class="mono">{{ r.raw.get("tag", "") }}</td>
+        <td>{{ r.raw.get("type", "") }}</td>
+        <td>{{ r.raw.get("location", "") }}</td>
+        <td>{{ r.raw.get("purchase_date", "") }}</td>
+        <td>{{ r.raw.get("purchase_cost", "") }}</td>
+        <td>{{ r.raw.get("status", "") or "in_stock" }}</td>
+        <td>{% if r.errors %}<ul class="errors">{% for e in r.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% else %}<span class="text-good">OK</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% if preview.bad_rows %}<p class="muted small">Showing only rows with problems.</p>{% endif %}
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

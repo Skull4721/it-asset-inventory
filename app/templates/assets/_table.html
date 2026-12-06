@@ -1,0 +1,30 @@
+{% import "macros.html" as m with context %}
+<p class="muted small">{{ total }} asset(s){% if pages > 1 %} · page {{ page }} of {{ pages }}{% endif %}</p>
+<table class="table">
+  <thead>
+    <tr><th>Tag</th><th>Type</th><th>Make / model</th><th>Serial</th><th>Location</th><th>Assigned to</th><th>Warranty ends</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+  {% for a in assets %}
+    <tr>
+      <td><a class="mono" href="/assets/{{ a.tag }}">{{ a.tag }}</a></td>
+      <td>{{ a.asset_type.name }}</td>
+      <td>{{ a.make or "" }} {{ a.model or "" }}</td>
+      <td class="mono small">{{ a.serial or "" }}</td>
+      <td>{{ a.location.code }}</td>
+      <td>{% if a.assigned_person %}{{ a.assigned_person.full_name }}{% if not a.assigned_person.is_active %} <span class="badge status-bad">left</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{{ a.warranty_end or "" }}</td>
+      <td>{{ m.status_badge(a.status) }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="8" class="empty">No assets match these filters.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if pages > 1 %}
+{% set qs = "q=" ~ (filters.q|urlencode) ~ "&status=" ~ filters.status ~ "&type=" ~ filters.type ~ "&location=" ~ filters.location ~ "&department=" ~ filters.department %}
+<nav class="pager" aria-label="Pages">
+  {% if page > 1 %}<a class="btn" href="/assets?{{ qs }}&page={{ page - 1 }}">Previous</a>{% endif %}
+  {% if page < pages %}<a class="btn" href="/assets?{{ qs }}&page={{ page + 1 }}">Next</a>{% endif %}
+</nav>
+{% endif %}

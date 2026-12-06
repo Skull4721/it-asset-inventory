@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}Asset types{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Admin · Asset types</h1>
+  <nav class="actions"><a class="btn" href="/admin/users">Users</a></nav>
+</div>
+<p class="muted">Refresh age drives the "past refresh age" alert. Changes are recorded in the change log.</p>
+<table class="table narrow-table">
+  <thead><tr><th>Type</th><th>Code</th><th>Refresh after (years)</th></tr></thead>
+  <tbody>
+  {% for t in types %}
+    <tr>
+      <td>{{ t.name }}</td>
+      <td class="mono">{{ t.code }}</td>
+      <td>
+        <form method="post" action="/admin/types/{{ t.id }}" class="inline-form">
+          {{ m.csrf() }}
+          <input type="number" name="refresh_years" min="1" max="15" value="{{ t.refresh_years }}" class="num" aria-label="Refresh years for {{ t.name }}">
+          <button class="btn" type="submit">Save</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block title %}People{% endblock %}
+{% block content %}
+<div class="page-head"><h1>People</h1></div>
+
+{% if user.role_enum.at_least(Role.TECHNICIAN) %}
+<details class="card">
+  <summary>Add a person</summary>
+  <form method="post" action="/people" class="form-grid">
+    {{ m.csrf() }}
+    <label>Full name <span class="req">*</span><input name="full_name" required maxlength="120"></label>
+    <label>Email<input name="email" type="email" maxlength="254"></label>
+    <label>Department
+      <select name="department_id"><option value="">None</option>{% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select>
+    </label>
+    <label>Location
+      <select name="location_id"><option value="">None</option>{% for l in locations %}<option value="{{ l.id }}">{{ l.name }}</option>{% endfor %}</select>
+    </label>
+    <div class="span-2 actions"><button class="btn primary" type="submit">Add person</button></div>
+  </form>
+</details>
+{% endif %}
+
+<table class="table">
+  <thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Location</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for p in people %}
+    <tr>
+      <td><a href="/people/{{ p.id }}">{{ p.full_name }}</a></td>
+      <td>{{ p.email or "" }}</td>
+      <td>{{ p.department.name if p.department else "" }}</td>
+      <td>{{ p.location.code if p.location else "" }}</td>
+      <td>{% if p.is_active %}<span class="badge status-deployed">active</span>{% else %}<span class="badge status-bad">left {{ p.left_on or "" }}</span>{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="empty">No people yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
