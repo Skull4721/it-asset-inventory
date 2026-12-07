@@ -1,5 +1,7 @@
 # IT Asset Inventory
 
+[![CI](https://github.com/Skull4721/it-asset-inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/Skull4721/it-asset-inventory/actions/workflows/ci.yml)
+
 A web app for a small IT team to track every laptop, desktop, printer, monitor, phone and network device from purchase to disposal. It is built around a three-site veterinary group (an emergency hospital and two clinics), but nothing in it is specific to that.
 
 ![Dashboard](docs/dashboard.png)
@@ -145,6 +147,25 @@ What is covered:
 
 Latest local run: 253 tests passed on both SQLite and PostgreSQL 16; line coverage 98%.
 
+## Tech stack
+
+| Area | Tools |
+|---|---|
+| Language | Python 3.12+ |
+| Web | FastAPI, Uvicorn, Jinja2, signed-cookie sessions (itsdangerous) |
+| Database | SQLAlchemy 2 with PostgreSQL or SQLite, Alembic migrations |
+| Extras | QR code asset labels (qrcode), CSV import and export |
+| Quality | pytest + coverage, Ruff |
+| CI | GitHub Actions against PostgreSQL and SQLite |
+
+## What CI checks
+
+Every push and pull request runs [GitHub Actions](.github/workflows/ci.yml):
+
+- **Lint**: Ruff lint; Ruff format
+- **Test postgres**: Migrations apply, match the models, and roll back; Tests against PostgreSQL (with coverage gate)
+- **Test sqlite**: Tests against SQLite; Demo data loads on a fresh database
+
 ## Design decisions and trade-offs
 
 - **FastAPI + Jinja + a little HTMX, not a SPA.** IT staff need forms and tables that work on a clinic workstation and a phone. Server rendering keeps it to one deployable and lets the CSP forbid inline scripts entirely. HTMX handles live search and the scan box. Without JavaScript, both still work as normal forms.
@@ -175,3 +196,7 @@ Latest local run: 253 tests passed on both SQLite and PostgreSQL 16; line covera
 - Link assets to help desk tickets (the companion help desk project) so repair history sits on the asset page.
 - Depreciation schedules per type for the finance team.
 - A JSON API with tokens, for scripts and the scanner app.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
