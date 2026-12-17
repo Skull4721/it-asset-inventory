@@ -2,20 +2,13 @@
 
 [![CI](https://github.com/Skull4721/it-asset-inventory/actions/workflows/ci.yml/badge.svg)](https://github.com/Skull4721/it-asset-inventory/actions/workflows/ci.yml)
 
-A web app for a small IT team to track every laptop, desktop, printer, monitor, phone and network device from purchase to disposal. It is built around a three-site veterinary group (an emergency hospital and two clinics), but nothing in it is specific to that.
+A web application for tracking IT hardware from purchase through assignment, maintenance and disposal. The demo dataset models a three-site veterinary group; the asset lifecycle and inventory features are not clinic-specific.
 
 ![Dashboard](docs/dashboard.png)
 
-## The problem
+## Asset lifecycle
 
-Small organizations usually track hardware in a spreadsheet. That works until it doesn't:
-
-- Nobody notices a laptop is still assigned to someone who left three weeks ago.
-- Warranties lapse a week before the device fails.
-- "Disposed" means "it went in the e-waste bin", with no record of whether the drive was wiped. That is a real data-protection problem for a clinic holding client and payment records.
-- A yearly walk-through finds devices nobody can account for, and there is no record of who changed what.
-
-This app gives IT staff one place for all of that, with rules that stop the common mistakes and a change log that cannot be quietly edited.
+The inventory records hardware location, assignments, warranty dates, disposal and data-wipe status. It also retains a history of changes for reconciliation and audits.
 
 ## Features
 
@@ -188,7 +181,7 @@ Every push and pull request runs [GitHub Actions](.github/workflows/ci.yml):
 - Labels are laid out for one label size. Printer-specific templates (Dymo, Zebra ZPL) aren't included.
 - No API. Everything goes through the HTML UI and CSV.
 
-## Ideas for later
+## Roadmap
 
 - SSO via OIDC, with roles mapped from directory groups.
 - Pull device facts (serial, model, last check-in) from Intune, Jamf or an RMM agent, and flag differences from the records.
